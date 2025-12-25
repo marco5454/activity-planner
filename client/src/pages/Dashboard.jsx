@@ -1,6 +1,6 @@
 import { useAuth } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
-import { Calendar, CheckSquare, DollarSign, Plus, TrendingUp } from 'lucide-react'
+import { Calendar, CheckSquare, Plus, TrendingUp } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { activityService } from '../services/activityService'
 import { format } from 'date-fns'
@@ -17,22 +17,13 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-medium text-navy mb-2">
-            Welcome back, {user?.fullName?.split(' ')[0]}!
-          </h1>
-          <p className="text-gray-600 font-light">
-            Here's what's happening with your activities
-          </p>
-        </div>
-        <Link
-          to="/activities/create"
-          className="btn-primary hidden md:flex items-center"
-        >
-          <Plus className="w-5 h-5 mr-2" />
-          Create Activity
-        </Link>
+      <div>
+        <h1 className="text-4xl font-medium text-navy mb-2">
+          Welcome back, {user?.fullName?.split(' ')[0]}!
+        </h1>
+        <p className="text-gray-600 font-light">
+          Here's what's happening with your activities
+        </p>
       </div>
 
       {/* Quick Stats */}
@@ -68,7 +59,7 @@ const Dashboard = () => {
               <p className="text-3xl font-medium text-navy mt-2">45%</p>
             </div>
             <div className="w-12 h-12 bg-success/10 rounded flex items-center justify-center">
-              <DollarSign className="text-success" size={24} />
+              <span className="text-success text-2xl font-semibold">₱</span>
             </div>
           </div>
         </div>
@@ -92,7 +83,7 @@ const Dashboard = () => {
       <div className="card">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-medium text-navy">Upcoming Activities</h2>
-          <Link to="/activities/new" className="btn-primary">
+          <Link to="/activities/create" className="btn-primary">
             <Plus size={20} />
             Create Activity
           </Link>
@@ -132,10 +123,7 @@ const Dashboard = () => {
           <div className="text-center py-12">
             <Calendar size={48} className="mx-auto text-gray-300 mb-4" />
             <p className="text-gray-500 font-light mb-4">No upcoming activities</p>
-            <Link to="/activities/new" className="btn-primary inline-flex">
-              <Plus size={20} />
-              Create Your First Activity
-            </Link>
+            <p className="text-sm text-gray-400">Click "Create Activity" above to get started</p>
           </div>
         )}
 
