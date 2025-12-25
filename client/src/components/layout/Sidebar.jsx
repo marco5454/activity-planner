@@ -27,7 +27,7 @@ const Sidebar = () => {
 
   return (
     <aside className="hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] w-60 bg-gray-50 border-r border-gray-200">
-      <nav className="p-4 space-y-1">
+      <nav className="h-full overflow-y-auto p-4 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon
           return (
