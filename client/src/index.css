@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;600;700&display=swap');
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+  
+  body {
+    @apply font-sans font-light text-gray-700 bg-gray-50;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-medium text-navy;
+  }
+
+  h1 {
+    @apply text-4xl leading-tight;
+  }
+
+  h2 {
+    @apply text-3xl leading-normal;
+  }
+
+  h3 {
+    @apply text-2xl leading-normal;
+  }
+
+  h4 {
+    @apply text-xl leading-relaxed;
+  }
+
+  h5 {
+    @apply text-lg leading-relaxed;
+  }
+
+  h6 {
+    @apply text-base leading-normal;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-6 py-3 rounded font-medium transition-all duration-200 inline-flex items-center justify-center gap-2;
+  }
+
+  .btn-primary {
+    @apply btn bg-primary text-white hover:bg-primary-dark active:scale-[0.98];
+  }
+
+  .btn-secondary {
+    @apply btn bg-white border-2 border-primary text-primary hover:bg-lightBlue;
+  }
+
+  .btn-tertiary {
+    @apply btn bg-transparent text-primary hover:bg-lightBlue;
+  }
+
+  .card {
+    @apply bg-white border border-gray-200 rounded p-6 shadow-card hover:shadow-card-hover transition-shadow duration-200;
+  }
+
+  .input {
+    @apply w-full px-4 py-3 border border-gray-200 rounded font-normal text-base placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all;
+  }
+
+  .input-error {
+    @apply border-error focus:border-error focus:ring-error/20;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-gray-700 mb-2;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-xl text-xs font-semibold;
+  }
+
+  .badge-draft {
+    @apply bg-gray-200 text-gray-700;
+  }
+
+  .badge-pending {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+
+  .badge-approved {
+    @apply bg-green-100 text-green-800;
+  }
+
+  .badge-in-progress {
+    @apply bg-blue-500 text-white;
+  }
+
+  .badge-completed {
+    @apply bg-navy text-white;
+  }
+
+  .badge-cancelled {
+    @apply bg-red-500 text-white;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
