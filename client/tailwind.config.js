@@ -43,7 +43,7 @@ export default {
         ym: '#7ED321',
         rs: '#F5A623',
         eq: '#50E3C2',
-        primary: '#F8E71C',
+        'primary-org': '#F8E71C',
         sa: '#BD10E0',
         ward: '#8B572A',
       },
