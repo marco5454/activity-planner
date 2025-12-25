@@ -17,13 +17,22 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-4xl font-medium text-navy mb-2">
-          Welcome back, {user?.fullName?.split(' ')[0]}!
-        </h1>
-        <p className="text-gray-600 font-light">
-          Here's what's happening with your activities
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-4xl font-medium text-navy mb-2">
+            Welcome back, {user?.fullName?.split(' ')[0]}!
+          </h1>
+          <p className="text-gray-600 font-light">
+            Here's what's happening with your activities
+          </p>
+        </div>
+        <Link
+          to="/activities/create"
+          className="btn-primary hidden md:flex items-center"
+        >
+          <Plus className="w-5 h-5 mr-2" />
+          Create Activity
+        </Link>
       </div>
 
       {/* Quick Stats */}

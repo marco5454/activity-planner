@@ -14,7 +14,7 @@ import VerifyEmail from './pages/auth/VerifyEmail'
 import Dashboard from './pages/Dashboard'
 import Activities from './pages/Activities'
 import ActivityDetail from './pages/ActivityDetail'
-import CreateActivity from './pages/CreateActivity'
+import CreateActivity from './pages/activities/CreateActivity'
 import Calendar from './pages/Calendar'
 import Budget from './pages/Budget'
 import Analytics from './pages/Analytics'
@@ -95,11 +95,12 @@ function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/activities" element={<Activities />} />
-        <Route path="/activities/new" element={<CreateActivity />} />
+        <Route path="/activities/create" element={<CreateActivity />} />
         <Route path="/activities/:id" element={<ActivityDetail />} />
         <Route path="/activities/:id/edit" element={<CreateActivity />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/budget" element={<Budget />} />
+        <Route path="/budgets" element={<Budget />} />
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/settings" element={<Settings />} />
       </Route>

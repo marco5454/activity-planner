@@ -14,8 +14,17 @@ const activitySchema = new mongoose.Schema({
   }],
   activityType: {
     type: String,
-    enum: ['Social', 'Service', 'Spiritual', 'Recreational', 'Educational', 'Combined'],
+    enum: ['Social & Recreation', 'Service Project', 'Spiritual Enrichment', 'Educational Workshop', 'Sports & Athletics', 'Cultural Celebration', 'Combined Activity', 'Other'],
     required: true,
+  },
+  activityTypeOther: {
+    type: String,
+    trim: true,
+  },
+  description: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Description cannot exceed 500 characters'],
   },
   date: {
     type: Date,
@@ -41,61 +50,115 @@ const activitySchema = new mongoose.Schema({
     primary: {
       type: String,
       required: true,
-      maxlength: [500, 'Primary goal cannot exceed 500 characters'],
+      maxlength: [300, 'Primary goal cannot exceed 300 characters'],
     },
     secondary: [{
       type: String,
-      maxlength: [500, 'Secondary goal cannot exceed 500 characters'],
+      maxlength: [150, 'Secondary goal cannot exceed 150 characters'],
     }],
-    annualTheme: String,
-    learningOutcomes: [String],
-    spiritualFocus: String,
+    alignmentWithTheme: {
+      type: String,
+      maxlength: [200, 'Theme alignment cannot exceed 200 characters'],
+    },
+    scripturalReferences: [String],
+    expectedOutcomes: [{
+      type: String,
+      enum: [
+        'Strengthened faith and testimony',
+        'Improved relationships and unity',
+        'Service opportunities',
+        'Skill development',
+        'Spiritual knowledge',
+        'Fun and recreation',
+        'Other'
+      ],
+    }],
+    outcomeOther: String,
   },
   program: {
-    outline: String,
-    agenda: [{
+    overview: {
+      type: String,
+      maxlength: [2000, 'Program overview cannot exceed 2000 characters'],
+    },
+    schedule: [{
       startTime: String,
       endTime: String,
-      item: String,
-      presenter: String,
+      duration: Number, // in minutes
+      activityName: String,
+      personResponsible: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       notes: String,
+      segmentType: {
+        type: String,
+        enum: ['opening', 'main', 'closing', 'other'],
+        default: 'other',
+      },
     }],
-    preparedPrograms: [{
-      name: String,
-      type: { type: String, enum: ['template', 'file', 'link'] },
-      content: String,
-      url: String,
-    }],
+    templateUsed: String,
     materials: [{
-      item: String,
+      itemName: String,
       quantity: Number,
-      assigned: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-      completed: { type: Boolean, default: false },
+      unit: String,
+      assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      estimatedCost: { type: Number, default: 0 },
+      status: { type: String, enum: ['pending', 'acquired'], default: 'pending' },
+    }],
+    documents: [{
+      fileName: String,
+      fileType: String,
+      fileSize: Number,
+      fileUrl: String,
+      uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      uploadedAt: { type: Date, default: Date.now },
     }],
   },
   budget: {
+    totalBudget: { type: Number, default: 0, min: 0, max: 500000 },
     categories: [{
       name: {
         type: String,
         enum: [
           'Food & Refreshments',
-          'Supplies & Materials',
+          'Transportation',
           'Venue/Facility Rental',
-          'Transportation & Travel',
-          'Entertainment & Speakers',
-          'Decorations & Ambiance',
+          'Supplies & Materials',
+          'Decorations',
+          'Equipment Rental',
+          'Entertainment/Speakers',
           'Printing & Publications',
-          'Awards & Gifts',
+          'Awards & Prizes',
           'Miscellaneous'
         ],
       },
+      customName: String, // For custom categories
       estimated: { type: Number, default: 0 },
       actual: { type: Number, default: 0 },
-      notes: String,
+      description: String,
+      lineItems: [{
+        item: String,
+        cost: Number,
+      }],
     }],
     totalEstimated: { type: Number, default: 0 },
     totalActual: { type: Number, default: 0 },
     variance: { type: Number, default: 0 },
+    fundingSource: {
+      type: String,
+      enum: ['Organizational Budget', 'Ward Budget', 'Participant Contributions', 'Fundraiser', 'Combination'],
+      default: 'Organizational Budget',
+    },
+    fundingSources: [String], // For combination
+    costPerPerson: Number, // For participant contributions
+    fundraiserActivityId: { type: mongoose.Schema.Types.ObjectId, ref: 'Activity' },
+    budgetNotes: {
+      type: String,
+      maxlength: [300, 'Budget notes cannot exceed 300 characters'],
+    },
+    requiresApproval: { type: Boolean, default: false },
+    approvalLevel: {
+      type: String,
+      enum: ['None', 'Leader', 'Bishop'],
+      default: 'None',
+    },
     expenses: [{
       date: { type: Date, default: Date.now },
       category: String,
@@ -116,11 +179,28 @@ const activitySchema = new mongoose.Schema({
     members: [{
       user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       role: String,
+      contactPreference: {
+        type: String,
+        enum: ['Email', 'Phone', 'Both'],
+        default: 'Both',
+      },
     }],
+    communicationMethods: [{
+      type: String,
+      enum: ['In-app messaging', 'Email updates', 'Group chat', 'Phone tree'],
+    }],
+    groupChatLink: String,
   },
   tasks: [{
-    title: String,
-    description: String,
+    title: {
+      type: String,
+      required: true,
+      maxlength: [100, 'Task title cannot exceed 100 characters'],
+    },
+    description: {
+      type: String,
+      maxlength: [200, 'Task description cannot exceed 200 characters'],
+    },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     dueDate: Date,
     priority: {
@@ -128,8 +208,14 @@ const activitySchema = new mongoose.Schema({
       enum: ['Low', 'Medium', 'High'],
       default: 'Medium',
     },
+    status: {
+      type: String,
+      enum: ['Not Started', 'In Progress', 'Completed'],
+      default: 'Not Started',
+    },
     completed: { type: Boolean, default: false },
     completedAt: Date,
+    linkedBudgetCategory: String,
   }],
   status: {
     type: String,
@@ -162,13 +248,19 @@ const activitySchema = new mongoose.Schema({
   },
   sharing: {
     isPublic: { type: Boolean, default: false },
+    viewPermissions: {
+      type: String,
+      enum: ['Committee Members Only', 'All Organization Members', 'Custom'],
+      default: 'Committee Members Only',
+    },
     sharedWith: [{
       user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       permission: {
         type: String,
-        enum: ['view', 'comment', 'edit'],
-        default: 'view',
+        enum: ['View', 'Comment', 'Edit'],
+        default: 'View',
       },
+      expiresAt: Date,
     }],
     shareLink: String,
     shareLinkExpires: Date,
@@ -210,11 +302,28 @@ activitySchema.index({ 'committee.chair': 1 });
 activitySchema.index({ 'committee.members.user': 1 });
 activitySchema.index({ createdBy: 1 });
 
-// Calculate budget variance before saving
+// Calculate budget variance and approval requirements before saving
 activitySchema.pre('save', function(next) {
+  // Calculate budget variance
   if (this.budget && this.budget.totalEstimated && this.budget.totalActual) {
     this.budget.variance = this.budget.totalActual - this.budget.totalEstimated;
   }
+  
+  // Determine approval requirements based on budget (Philippine Peso thresholds)
+  if (this.budget && this.budget.totalBudget) {
+    const totalBudget = this.budget.totalBudget;
+    if (totalBudget > 25000) {
+      this.budget.requiresApproval = true;
+      this.budget.approvalLevel = 'Bishop';
+    } else if (totalBudget > 10000) {
+      this.budget.requiresApproval = true;
+      this.budget.approvalLevel = 'Leader';
+    } else {
+      this.budget.requiresApproval = false;
+      this.budget.approvalLevel = 'None';
+    }
+  }
+  
   next();
 });
 
