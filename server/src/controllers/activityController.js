@@ -39,7 +39,19 @@ export const getActivities = async (req, res) => {
       ];
     }
 
-    const activities = await Activity.find(query)
+    // Permission filter: include activities user can view
+    const userId = req.user._id;
+    const permissionFilter = {
+      $or: [
+        { createdBy: userId },
+        { 'committee.chair': userId },
+        { 'committee.members.user': userId },
+        { 'sharing.viewPermissions': 'All Organization Members' },
+        { 'sharing.sharedWith.user': userId },
+      ]
+    };
+
+    const activities = await Activity.find({ $and: [query, permissionFilter] })
       .populate('createdBy', 'fullName email')
       .populate('committee.chair', 'fullName email phoneNumber')
       .populate('committee.members.user', 'fullName email')
@@ -80,6 +92,18 @@ export const getActivity = async (req, res) => {
       });
     }
 
+    // View permission check
+    const userId = req.user._id.toString();
+    const isCreator = activity.createdBy.toString() === userId;
+    const isChair = activity.committee?.chair?.toString() === userId;
+    const isCommitteeMember = (activity.committee?.members || []).some(m => m.user?.toString() === userId);
+    const isShared = (activity.sharing?.sharedWith || []).some(s => s.user?.toString() === userId && ['View','Comment','Edit'].includes(s.permission));
+    const isOrgWide = activity.sharing?.viewPermissions === 'All Organization Members';
+
+    if (!isCreator && !isChair && !isCommitteeMember && !isShared && !isOrgWide) {
+      return res.status(403).json({ status: 'error', message: 'Not authorized to view this activity' });
+    }
+
     res.status(200).json({
       status: 'success',
       data: { activity },
@@ -89,6 +113,94 @@ export const getActivity = async (req, res) => {
       status: 'error',
       message: error.message || 'Error fetching activity',
     });
+  }
+};
+
+/**
+ * @desc    Upload activity documents
+ * @route   POST /api/activities/:id/documents
+ * @access  Private
+ */
+export const uploadActivityDocument = async (req, res) => {
+  try {
+    const activity = await Activity.findById(req.params.id);
+    if (!activity) {
+      return res.status(404).json({ status: 'error', message: 'Activity not found' });
+    }
+
+    // Permission: creator, chair, leader
+    const userId = req.user._id.toString();
+    const isCreator = activity.createdBy.toString() === userId;
+    const isChair = activity.committee?.chair?.toString() === userId;
+    const isLeader = req.user.isLeader && req.user.isLeader();
+    if (!isCreator && !isChair && !isLeader) {
+      return res.status(403).json({ status: 'error', message: 'Not authorized to upload documents' });
+    }
+
+    const files = req.files || [];
+    const docs = files.map(file => ({
+      fileName: file.originalname,
+      fileType: file.mimetype,
+      fileSize: file.size,
+      fileUrl: `/uploads/activities/${activity._id}/${file.filename}`,
+      uploadedBy: req.user._id,
+      uploadedAt: new Date(),
+    }));
+
+    activity.program = activity.program || {};
+    activity.program.documents = [...(activity.program.documents || []), ...docs];
+    await activity.save();
+
+    res.status(201).json({ status: 'success', data: { documents: docs } });
+  } catch (error) {
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({ status: 'error', message: error.message || 'Error uploading documents', errors: error.errors || undefined });
+  }
+};
+
+/**
+ * @desc    Delete activity document
+ * @route   DELETE /api/activities/:id/documents/:docId
+ * @access  Private
+ */
+export const deleteActivityDocument = async (req, res) => {
+  try {
+    const activity = await Activity.findById(req.params.id);
+    if (!activity) {
+      return res.status(404).json({ status: 'error', message: 'Activity not found' });
+    }
+
+    const docId = req.params.docId;
+    const docs = activity.program?.documents || [];
+    const doc = docs.id ? docs.id(docId) : docs.find(d => d._id?.toString() === docId);
+    if (!doc) {
+      return res.status(404).json({ status: 'error', message: 'Document not found' });
+    }
+
+    // Permission: creator, chair, leader
+    const userId = req.user._id.toString();
+    const isCreator = activity.createdBy.toString() === userId;
+    const isChair = activity.committee?.chair?.toString() === userId;
+    const isLeader = req.user.isLeader && req.user.isLeader();
+    if (!isCreator && !isChair && !isLeader) {
+      return res.status(403).json({ status: 'error', message: 'Not authorized to delete documents' });
+    }
+
+    // Remove file from disk
+    const filePath = doc.fileUrl?.startsWith('/') ? doc.fileUrl.slice(1) : doc.fileUrl;
+    try {
+      const abs = filePath ? require('path').resolve(process.cwd(), filePath) : null;
+      if (abs) require('fs').unlinkSync(abs);
+    } catch {}
+
+    // Remove from activity
+    activity.program.documents = docs.filter(d => (d._id?.toString() || d._id) !== docId);
+    await activity.save();
+
+    res.status(200).json({ status: 'success', message: 'Document deleted' });
+  } catch (error) {
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({ status: 'error', message: error.message || 'Error deleting document', errors: error.errors || undefined });
   }
 };
 
@@ -121,9 +233,11 @@ export const createActivity = async (req, res) => {
       data: { activity },
     });
   } catch (error) {
-    res.status(500).json({
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error creating activity',
+      errors: error.errors || undefined,
     });
   }
 };
@@ -145,9 +259,9 @@ export const updateActivity = async (req, res) => {
     }
 
     // Check permissions
-    const isCreator = activity.createdBy.toString() === req.user.id;
-    const isChair = activity.committee.chair.toString() === req.user.id;
-    const isLeader = req.user.isLeader();
+    const isCreator = activity.createdBy?.toString() === req.user.id;
+    const isChair = activity.committee?.chair?.toString() === req.user.id;
+    const isLeader = typeof req.user.isLeader === 'function' ? req.user.isLeader() : !!req.user.isLeader;
 
     if (!isCreator && !isChair && !isLeader) {
       return res.status(403).json({
@@ -174,9 +288,11 @@ export const updateActivity = async (req, res) => {
       data: { activity },
     });
   } catch (error) {
-    res.status(500).json({
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error updating activity',
+      errors: error.errors || undefined,
     });
   }
 };
@@ -276,9 +392,11 @@ export const approveActivity = async (req, res) => {
       data: { activity },
     });
   } catch (error) {
-    res.status(500).json({
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error approving activity',
+      errors: error.errors || undefined,
     });
   }
 };
@@ -327,9 +445,11 @@ export const duplicateActivity = async (req, res) => {
       data: { activity: duplicate },
     });
   } catch (error) {
-    res.status(500).json({
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error duplicating activity',
+      errors: error.errors || undefined,
     });
   }
 };

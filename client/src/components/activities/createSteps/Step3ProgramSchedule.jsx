@@ -193,7 +193,28 @@ const Step3ProgramSchedule = ({ formData, updateFormData }) => {
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Attach Program Documents <span className="text-gray-500">(Optional)</span>
         </label>
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors">
+        <div
+          className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={async (e) => {
+            e.preventDefault();
+            const files = Array.from(e.dataTransfer.files);
+            if (!files.length) return;
+            if (!formData.activityId && !activityId) {
+              alert('Please save as draft first before uploading documents.');
+              return;
+            }
+            const id = activityId || formData.activityId;
+            try {
+              const uploaded = await (await import('../../../services/activityService')).activityService.uploadDocuments(id, files);
+              const program = formData.program || {};
+              const documents = [...(program.documents || []), ...uploaded];
+              updateFormData({ program: { ...program, documents } });
+            } catch (err) {
+              alert('Upload failed.');
+            }
+          }}
+        >
           <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
           <p className="text-sm text-gray-600 mb-1">
             Drag and drop files here, or click to browse
@@ -206,7 +227,31 @@ const Step3ProgramSchedule = ({ formData, updateFormData }) => {
             multiple
             accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"
             className="hidden"
+            id="program-documents"
+            onChange={async (e) => {
+              const files = Array.from(e.target.files || []);
+              if (!files.length) return;
+              if (!activityId) {
+                alert('Please save as draft first before uploading documents.');
+                return;
+              }
+              try {
+                const uploaded = await (await import('../../../services/activityService')).activityService.uploadDocuments(activityId, files);
+                const program = formData.program || {};
+                const documents = [...(program.documents || []), ...uploaded];
+                updateFormData({ program: { ...program, documents } });
+                e.target.value = '';
+              } catch (err) {
+                alert('Upload failed.');
+              }
+            }}
           />
+          <button
+            className="btn-tertiary mt-3"
+            onClick={() => document.getElementById('program-documents').click()}
+          >
+            Browse Files
+          </button>
         </div>
         {(formData.program?.documents || []).length > 0 && (
           <div className="mt-3 space-y-2">
@@ -216,7 +261,19 @@ const Step3ProgramSchedule = ({ formData, updateFormData }) => {
                   <FileText className="w-4 h-4 text-gray-400 mr-2" />
                   <span className="text-sm text-gray-700">{doc.fileName}</span>
                 </div>
-                <button className="text-sm text-red-600 hover:text-red-700">
+                <button
+                  className="text-sm text-red-600 hover:text-red-700"
+                  onClick={async () => {
+                    try {
+                      await (await import('../../../services/activityService')).activityService.deleteDocument(activityId, doc._id);
+                      const program = formData.program || {};
+                      const documents = (program.documents || []).filter((d, i) => i !== index);
+                      updateFormData({ program: { ...program, documents } });
+                    } catch {
+                      alert('Failed to delete document');
+                    }
+                  }}
+                >
                   Remove
                 </button>
               </div>

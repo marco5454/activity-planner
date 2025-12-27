@@ -25,6 +25,21 @@ export const activityService = {
     return response.data.data.activity
   },
 
+  // Upload documents
+  uploadDocuments: async (id, files) => {
+    const formData = new FormData()
+    files.forEach((file) => formData.append('files', file))
+    const response = await api.post(`/activities/${id}/documents`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return response.data.data.documents
+  },
+
+  // Delete document
+  deleteDocument: async (id, docId) => {
+    await api.delete(`/activities/${id}/documents/${docId}`)
+  },
+
   // Delete activity
   deleteActivity: async (id) => {
     await api.delete(`/activities/${id}`)

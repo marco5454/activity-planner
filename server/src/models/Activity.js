@@ -3,19 +3,19 @@ import mongoose from 'mongoose';
 const activitySchema = new mongoose.Schema({
   title: {
     type: String,
-    required: [true, 'Activity title is required'],
+    required: function () { return this.status !== 'Draft' },
     trim: true,
     maxlength: [100, 'Title cannot exceed 100 characters'],
   },
   targetAudience: [{
     type: String,
     enum: ['YW', 'YM', 'RS', 'EQ', 'Primary', 'SA', 'Ward-Wide'],
-    required: true,
+    required: function () { return this.status !== 'Draft' },
   }],
   activityType: {
     type: String,
     enum: ['Social & Recreation', 'Service Project', 'Spiritual Enrichment', 'Educational Workshop', 'Sports & Athletics', 'Cultural Celebration', 'Combined Activity', 'Other'],
-    required: true,
+    required: function () { return this.status !== 'Draft' },
   },
   activityTypeOther: {
     type: String,
@@ -28,11 +28,11 @@ const activitySchema = new mongoose.Schema({
   },
   date: {
     type: Date,
-    required: [true, 'Activity date is required'],
+    required: function () { return this.status !== 'Draft' },
   },
   startTime: {
     type: String,
-    required: true,
+    required: function () { return this.status !== 'Draft' },
   },
   duration: {
     hours: { type: Number, default: 0 },
@@ -49,7 +49,7 @@ const activitySchema = new mongoose.Schema({
   goals: {
     primary: {
       type: String,
-      required: true,
+      required: function () { return this.status !== 'Draft' },
       maxlength: [300, 'Primary goal cannot exceed 300 characters'],
     },
     secondary: [{
@@ -174,7 +174,7 @@ const activitySchema = new mongoose.Schema({
     chair: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: function () { return this.status !== 'Draft' },
     },
     members: [{
       user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -273,7 +273,7 @@ const activitySchema = new mongoose.Schema({
   organization: {
     type: String,
     enum: ['YW', 'YM', 'RS', 'EQ', 'Primary', 'SA', 'Ward-Wide'],
-    required: true,
+    required: function () { return this.status !== 'Draft' },
   },
   isArchived: {
     type: Boolean,

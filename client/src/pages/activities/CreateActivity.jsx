@@ -20,6 +20,7 @@ const STEPS = [
 const CreateActivity = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
+  const [activityId, setActivityId] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
 
@@ -140,9 +141,20 @@ const CreateActivity = () => {
 
   const saveAsDraft = async (silent = false) => {
     try {
-      // TODO: API call to save draft
-      const now = new Date();
-      setLastSaved(now);
+      // Create or update activity draft
+      const payload = {
+        ...formData,
+        status: 'Draft',
+        organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+      };
+      let saved;
+      if (!activityId) {
+        saved = await (await import('../../services/activityService')).activityService.createActivity(payload);
+        setActivityId(saved._id);
+      } else {
+        saved = await (await import('../../services/activityService')).activityService.updateActivity(activityId, payload);
+      }
+      setLastSaved(new Date());
       
       if (!silent) {
         alert('Activity saved as draft!');
@@ -168,7 +180,9 @@ const CreateActivity = () => {
     const stepProps = {
       formData,
       updateFormData,
-      goToStep: setCurrentStep
+      goToStep: setCurrentStep,
+      activityId,
+      setActivityId
     };
 
     switch (currentStep) {
@@ -308,7 +322,39 @@ const CreateActivity = () => {
               <ArrowRight className="w-4 h-4 ml-2" />
             </button>
           ) : (
-            <button className="btn-primary">
+            <button
+              className="btn-primary"
+              onClick={async () => {
+                try {
+                  // Ensure activity exists, then set status depending on approval
+                  if (!activityId) {
+                    const saved = await (await import('../../services/activityService')).activityService.createActivity({
+                      ...formData,
+                      status: 'Draft',
+                      organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                    });
+                    setActivityId(saved._id);
+                  } else {
+                    await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
+                      ...formData,
+                      organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                    });
+                  }
+                  const requiresApproval = (formData.budget?.totalBudget || 0) > 10000;
+                  const status = requiresApproval ? 'Pending Approval' : 'Approved';
+                  const updated = await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
+                    ...formData,
+                    status,
+                    organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                  });
+                  alert(requiresApproval ? 'Activity submitted for approval.' : 'Activity published successfully!');
+                  navigate(`/activities/${updated._id}`);
+                } catch (e) {
+                  console.error(e);
+                  alert('Failed to publish activity.');
+                }
+              }}
+            >
               Publish Activity
             </button>
           )}

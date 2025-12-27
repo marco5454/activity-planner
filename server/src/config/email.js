@@ -1,24 +1,37 @@
 import nodemailer from 'nodemailer';
 
 // Create reusable transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: process.env.EMAIL_PORT,
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+let transporter;
 
-// Verify transporter configuration
-transporter.verify((error, success) => {
-  if (error) {
-    console.log('Email transporter error:', error);
-  } else {
-    console.log('Email server is ready to send messages');
-  }
-});
+// Check if email configuration is provided
+if (process.env.EMAIL_HOST && process.env.EMAIL_USER) {
+  transporter = nodemailer.createTransport({
+    host: process.env.EMAIL_HOST,
+    port: process.env.EMAIL_PORT || 587,
+    secure: false, // true for 465, false for other ports
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASSWORD,
+    },
+  });
+
+  // Verify transporter configuration
+  transporter.verify((error, success) => {
+    if (error) {
+      console.log('Email transporter error:', error);
+    } else {
+      console.log('Email server is ready to send messages');
+    }
+  });
+} else {
+  // Create a test transporter for development (logs emails instead of sending)
+  console.log('Email configuration not provided. Using test mode (emails will be logged, not sent).');
+  transporter = nodemailer.createTransport({
+    streamTransport: true,
+    newline: 'unix',
+    buffer: true,
+  });
+}
 
 /**
  * Send email
@@ -31,7 +44,7 @@ transporter.verify((error, success) => {
 export const sendEmail = async ({ to, subject, html, text }) => {
   try {
     const mailOptions = {
-      from: process.env.EMAIL_FROM,
+      from: process.env.EMAIL_FROM || 'Activity Planner <noreply@activityplanner.com>',
       to,
       subject,
       html,
@@ -39,7 +52,17 @@ export const sendEmail = async ({ to, subject, html, text }) => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log('Email sent:', info.messageId);
+    
+    // If using test transporter, log the email content
+    if (!process.env.EMAIL_HOST || !process.env.EMAIL_USER) {
+      console.log('📧 Email (Test Mode):');
+      console.log('  To:', to);
+      console.log('  Subject:', subject);
+      console.log('  Content:', info.message.toString().substring(0, 200) + '...');
+    } else {
+      console.log('Email sent:', info.messageId);
+    }
+    
     return info;
   } catch (error) {
     console.error('Error sending email:', error);

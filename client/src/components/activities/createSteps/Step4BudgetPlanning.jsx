@@ -200,9 +200,8 @@ const Step4BudgetPlanning = ({ formData, updateFormData }) => {
               
               <CurrencyInput
                 label="Estimated Cost"
-                value={category.estimated || 0}
+                value={category.estimated ?? 0}
                 onChange={(value) => updateCategory(index, 'estimated', value)}
-                max={totalBudget}
               />
               
               <textarea
@@ -215,16 +214,16 @@ const Step4BudgetPlanning = ({ formData, updateFormData }) => {
               />
               
               {/* Progress bar showing % of total */}
-              {totalBudget > 0 && category.estimated > 0 && (
+              {totalBudget > 0 && (category.estimated || 0) > 0 && (
                 <div className="mt-2">
                   <div className="flex justify-between text-xs text-gray-600 mb-1">
-                    <span>{((category.estimated / totalBudget) * 100).toFixed(1)}% of total</span>
-                    <span>{formatPeso(category.estimated)}</span>
+                    <span>{(((category.estimated || 0) / totalBudget) * 100).toFixed(1)}% of total</span>
+                    <span>{formatPeso(category.estimated || 0)}</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div
                       className="bg-primary h-2 rounded-full transition-all"
-                      style={{ width: `${Math.min((category.estimated / totalBudget) * 100, 100)}%` }}
+                      style={{ width: `${Math.min((((category.estimated || 0) / totalBudget) * 100), 100)}%` }}
                     />
                   </div>
                 </div>
