@@ -19,8 +19,7 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
 
   const totalMaterials = formData.program?.materials?.length || 0;
   const totalScheduleItems = formData.program?.schedule?.length || 0;
-  const totalCategories = formData.budget?.categories?.filter(c => c.estimated > 0).length || 0;
-  const totalCommitteeMembers = (formData.committee?.members?.length || 0) + 1; // +1 for chair
+  const hasChair = !!(formData.committee?.chair && formData.committee.chair.trim());
 
   return (
     <div className="space-y-8">
@@ -71,16 +70,6 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
           </div>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-white border-opacity-20">
-          <div className="flex flex-wrap gap-2">
-            {(formData.targetAudience || []).map(audience => (
-              <span key={audience} className="px-3 py-1 bg-white bg-opacity-20 rounded-full text-sm">
-                {audience}
-              </span>
-            ))}
-          </div>
-        </div>
-
         <button
           onClick={() => goToStep(1)}
           className="mt-4 text-sm text-white hover:text-yellow-300 flex items-center"
@@ -110,27 +99,6 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
               {formData.goals?.primary || 'Not specified'}
             </p>
           </div>
-          
-          {(formData.goals?.secondary || []).length > 0 && (
-            <div>
-              <p className="text-sm font-medium text-gray-700 mb-1">Additional Goals:</p>
-              <ul className="list-disc list-inside text-sm text-gray-600">
-                {formData.goals.secondary.map((goal, index) => (
-                  goal && <li key={index}>{goal}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          
-          {(formData.goals?.scripturalReferences || []).length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {formData.goals.scripturalReferences.map((ref, index) => (
-                <span key={index} className="px-2 py-1 bg-light-blue text-primary rounded text-sm">
-                  {ref}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       </div>
 
@@ -147,13 +115,7 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
           </button>
         </div>
         
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-          <div className="bg-gray-50 p-3 rounded">
-            <p className="text-gray-600">Duration</p>
-            <p className="text-lg font-semibold text-gray-900">
-              {formData.duration?.hours || 0}h {formData.duration?.minutes || 0}m
-            </p>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div className="bg-gray-50 p-3 rounded">
             <p className="text-gray-600">Schedule Items</p>
             <p className="text-lg font-semibold text-gray-900">{totalScheduleItems}</p>
@@ -185,24 +147,9 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
               {formatPeso(formData.budget?.totalBudget || 0)}
             </span>
           </div>
-          
-          <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-            <span className="text-sm text-gray-700">Categories with Budget</span>
-            <span className="text-lg font-semibold text-gray-900">{totalCategories}</span>
-          </div>
-          
-          <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-            <span className="text-sm text-gray-700">Funding Source</span>
-            <span className="text-sm font-medium text-gray-900">
-              {formData.budget?.fundingSource || 'Organizational Budget'}
-            </span>
-          </div>
-          
-          {formData.budget?.totalBudget > 10000 && (
-            <div className="flex items-start p-3 bg-amber-50 border border-amber-200 rounded">
-              <span className="text-sm text-amber-800">
-                ⚠️ This budget requires {formData.budget.totalBudget > 25000 ? 'bishop' : 'leader'} approval
-              </span>
+          {formData.budget?.budgetNotes && (
+            <div className="p-3 bg-gray-50 rounded text-sm text-gray-700">
+              {formData.budget.budgetNotes}
             </div>
           )}
         </div>
@@ -226,22 +173,17 @@ const Step6ReviewPublish = ({ formData, goToStep }) => {
             <div>
               <p className="text-sm text-gray-600">Committee Chair</p>
               <p className="text-sm font-medium text-gray-900">
-                {formData.committee?.chair || 'Not assigned'}
+                {hasChair ? formData.committee?.chair : 'Not assigned'}
               </p>
             </div>
+            <div className="text-xs text-gray-500">Optional</div>
           </div>
-          
-          <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-            <span className="text-sm text-gray-700">Total Committee Members</span>
-            <span className="text-lg font-semibold text-gray-900">{totalCommitteeMembers}</span>
-          </div>
-          
-          <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-            <span className="text-sm text-gray-700">Tasks Assigned</span>
-            <span className="text-lg font-semibold text-gray-900">
-              {formData.tasks?.length || 0}
-            </span>
-          </div>
+          {formData.committee?.contact && (
+            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
+              <span className="text-sm text-gray-700">Contact</span>
+              <span className="text-sm font-medium text-gray-900">{formData.committee.contact}</span>
+            </div>
+          )}
         </div>
       </div>
 

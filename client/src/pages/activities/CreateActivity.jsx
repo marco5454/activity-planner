@@ -28,12 +28,9 @@ const CreateActivity = () => {
   const [formData, setFormData] = useState({
     // Step 1: Basic Details
     title: '',
-    targetAudience: [],
     activityType: '',
-    activityTypeOther: '',
     date: null,
     startTime: '09:00',
-    duration: { hours: 2, minutes: 0 },
     venue: { name: '', address: '' },
     expectedAttendance: 15,
     description: '',
@@ -41,11 +38,7 @@ const CreateActivity = () => {
     // Step 2: Goals & Purpose
     goals: {
       primary: '',
-      secondary: [],
-      alignmentWithTheme: '',
-      scripturalReferences: [],
-      expectedOutcomes: [],
-      outcomeOther: ''
+      focus: ''
     },
     
     // Step 3: Program & Schedule
@@ -60,25 +53,17 @@ const CreateActivity = () => {
     // Step 4: Budget Planning
     budget: {
       totalBudget: 0,
-      categories: [],
-      fundingSource: 'Organizational Budget',
-      fundingSources: [],
-      costPerPerson: 0,
-      fundraiserActivityId: null,
       budgetNotes: ''
     },
     
     // Step 5: Committee & Contacts
     committee: {
-      chair: null,
-      members: [],
-      communicationMethods: [],
-      groupChatLink: ''
+      chair: '',
+      contact: ''
     },
     tasks: [],
     sharing: {
-      viewPermissions: 'Committee Members Only',
-      sharedWith: []
+      viewPermissions: 'Committee Members Only'
     },
     
     // Metadata
@@ -101,19 +86,17 @@ const CreateActivity = () => {
   const validateStep = (step) => {
     switch (step) {
       case 1:
-        return formData.title.length >= 5 &&
-               formData.targetAudience.length > 0 &&
-               formData.activityType &&
-               formData.date &&
-               formData.venue.name;
+        return formData.title.trim().length >= 3 &&
+               !!formData.date &&
+               !!formData.startTime;
       case 2:
-        return formData.goals.primary.length > 0;
+        return true; // make goals optional to speed up entry
       case 3:
         return true; // All optional
       case 4:
-        return formData.budget.totalBudget >= 0;
+        return true; // keep budget optional; can fill later
       case 5:
-        return formData.committee.chair !== null;
+        return true; // committee optional for faster setup
       case 6:
         return true; // Review step
       default:
@@ -145,7 +128,7 @@ const CreateActivity = () => {
       const payload = {
         ...formData,
         status: 'Draft',
-        organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+        organization: formData.organization || 'Ward-Wide',
       };
       let saved;
       if (!activityId) {
@@ -331,13 +314,13 @@ const CreateActivity = () => {
                     const saved = await (await import('../../services/activityService')).activityService.createActivity({
                       ...formData,
                       status: 'Draft',
-                      organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                      organization: formData.organization || 'Ward-Wide',
                     });
                     setActivityId(saved._id);
                   } else {
                     await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
                       ...formData,
-                      organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                      organization: formData.organization || 'Ward-Wide',
                     });
                   }
                   const requiresApproval = (formData.budget?.totalBudget || 0) > 10000;
@@ -345,7 +328,7 @@ const CreateActivity = () => {
                   const updated = await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
                     ...formData,
                     status,
-                    organization: formData.organization || (formData.targetAudience?.[0] || 'Ward-Wide'),
+                    organization: formData.organization || 'Ward-Wide',
                   });
                   alert(requiresApproval ? 'Activity submitted for approval.' : 'Activity published successfully!');
                   navigate(`/activities/${updated._id}`);
