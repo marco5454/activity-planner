@@ -25,6 +25,9 @@ export const formatPeso = (amount) => {
   }).format(numAmount);
 };
 
+// Alias for compatibility with components expecting `formatCurrency`
+export const formatCurrency = formatPeso;
+
 /**
  * Parse a peso string to number
  * @param {string} pesoString - The peso string to parse (e.g., "₱1,500.00" or "1500.00")

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
-import toast from 'react-hot-toast'
+import { useToast } from './ToastContext'
 
 const AuthContext = createContext()
 
@@ -17,6 +17,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
+  const toast = useToast()
 
   // Check if user is logged in on mount
   useEffect(() => {

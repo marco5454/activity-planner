@@ -299,7 +299,7 @@ const CreateActivity = () => {
             onClick={handleBack}
             disabled={currentStep === 1}
             className="btn-secondary flex items-center"
-            disabled={currentStep === 1}
+            
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
