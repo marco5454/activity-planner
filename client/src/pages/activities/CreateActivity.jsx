@@ -8,6 +8,30 @@ import Step4BudgetPlanning from '../../components/activities/createSteps/Step4Bu
 import Step5CommitteeContacts from '../../components/activities/createSteps/Step5CommitteeContacts';
 import Step6ReviewPublish from '../../components/activities/createSteps/Step6ReviewPublish';
 
+// Remove empty strings/arrays/objects to avoid backend validation on blank values
+const cleanPayload = (value) => {
+  if (Array.isArray(value)) {
+    const cleaned = value
+      .map(cleanPayload)
+      .filter(v => v !== undefined && v !== null && (typeof v !== 'string' || v.trim() !== ''));
+    return cleaned.length ? cleaned : undefined;
+  }
+
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const entries = Object.entries(value)
+      .map(([k, v]) => [k, cleanPayload(v)])
+      .filter(([, v]) => v !== undefined && v !== null && (typeof v !== 'string' || v.trim() !== ''));
+    if (!entries.length) return undefined;
+    return Object.fromEntries(entries);
+  }
+
+  if (typeof value === 'string') {
+    return value.trim() === '' ? undefined : value.trim();
+  }
+
+  return value;
+};
+
 const STEPS = [
   { id: 1, name: 'Basic Details', shortName: 'Details' },
   { id: 2, name: 'Goals & Purpose', shortName: 'Goals' },
@@ -130,12 +154,13 @@ const CreateActivity = () => {
         status: 'Draft',
         organization: formData.organization || 'Ward-Wide',
       };
+      const cleanedPayload = cleanPayload(payload) || { status: 'Draft', organization: 'Ward-Wide' };
       let saved;
       if (!activityId) {
-        saved = await (await import('../../services/activityService')).activityService.createActivity(payload);
+        saved = await (await import('../../services/activityService')).activityService.createActivity(cleanedPayload);
         setActivityId(saved._id);
       } else {
-        saved = await (await import('../../services/activityService')).activityService.updateActivity(activityId, payload);
+        saved = await (await import('../../services/activityService')).activityService.updateActivity(activityId, cleanedPayload);
       }
       setLastSaved(new Date());
       
@@ -144,9 +169,10 @@ const CreateActivity = () => {
         navigate('/activities');
       }
     } catch (error) {
-      console.error('Error saving draft:', error);
+      const serverMessage = error?.response?.data?.message;
+      console.error('Error saving draft:', serverMessage || error);
       if (!silent) {
-        alert('Failed to save draft. Please try again.');
+        alert(serverMessage || 'Failed to save draft. Please try again.');
       }
     }
   };
@@ -310,31 +336,36 @@ const CreateActivity = () => {
               onClick={async () => {
                 try {
                   // Ensure activity exists, then set status depending on approval
+                  let effectiveId = activityId;
                   if (!activityId) {
                     const saved = await (await import('../../services/activityService')).activityService.createActivity({
-                      ...formData,
+                      ...(cleanPayload(formData) || {}),
                       status: 'Draft',
                       organization: formData.organization || 'Ward-Wide',
                     });
+                    effectiveId = saved._id;
                     setActivityId(saved._id);
                   } else {
                     await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
-                      ...formData,
+                      ...(cleanPayload(formData) || {}),
                       organization: formData.organization || 'Ward-Wide',
                     });
+                    effectiveId = activityId;
                   }
                   const requiresApproval = (formData.budget?.totalBudget || 0) > 10000;
                   const status = requiresApproval ? 'Pending Approval' : 'Approved';
-                  const updated = await (await import('../../services/activityService')).activityService.updateActivity(activityId, {
-                    ...formData,
+                  const updated = await (await import('../../services/activityService')).activityService.updateActivity(effectiveId, {
+                    ...(cleanPayload(formData) || {}),
                     status,
                     organization: formData.organization || 'Ward-Wide',
                   });
                   alert(requiresApproval ? 'Activity submitted for approval.' : 'Activity published successfully!');
                   navigate(`/activities/${updated._id}`);
                 } catch (e) {
-                  console.error(e);
-                  alert('Failed to publish activity.');
+                  const serverMessage = e?.response?.data?.message || e?.response?.data?.error;
+                  const serverErrors = e?.response?.data?.errors;
+                  console.error('Failed to publish:', serverMessage || e, serverErrors);
+                  alert(serverMessage || 'Failed to publish activity.');
                 }
               }}
             >

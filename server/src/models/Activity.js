@@ -10,12 +10,12 @@ const activitySchema = new mongoose.Schema({
   targetAudience: [{
     type: String,
     enum: ['YW', 'YM', 'RS', 'EQ', 'Primary', 'SA', 'Ward-Wide'],
-    required: function () { return this.status !== 'Draft' },
+    required: false,
   }],
   activityType: {
     type: String,
     enum: ['Social & Recreation', 'Service Project', 'Spiritual Enrichment', 'Educational Workshop', 'Sports & Athletics', 'Cultural Celebration', 'Combined Activity', 'Other'],
-    required: function () { return this.status !== 'Draft' },
+    required: false,
   },
   activityTypeOther: {
     type: String,
@@ -49,7 +49,7 @@ const activitySchema = new mongoose.Schema({
   goals: {
     primary: {
       type: String,
-      required: function () { return this.status !== 'Draft' },
+      required: false,
       maxlength: [300, 'Primary goal cannot exceed 300 characters'],
     },
     secondary: [{
@@ -172,9 +172,8 @@ const activitySchema = new mongoose.Schema({
   },
   committee: {
     chair: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: function () { return this.status !== 'Draft' },
+      type: String, // free-text name/identifier
+      required: false,
     },
     members: [{
       user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

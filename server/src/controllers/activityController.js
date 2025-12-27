@@ -53,7 +53,6 @@ export const getActivities = async (req, res) => {
 
     const activities = await Activity.find({ $and: [query, permissionFilter] })
       .populate('createdBy', 'fullName email')
-      .populate('committee.chair', 'fullName email phoneNumber')
       .populate('committee.members.user', 'fullName email')
       .sort({ date: 1 });
 
@@ -79,7 +78,6 @@ export const getActivity = async (req, res) => {
   try {
     const activity = await Activity.findById(req.params.id)
       .populate('createdBy', 'fullName email')
-      .populate('committee.chair', 'fullName email phoneNumber')
       .populate('committee.members.user', 'fullName email phoneNumber')
       .populate('tasks.assignedTo', 'fullName email')
       .populate('comments.user', 'fullName profilePhoto')
@@ -225,7 +223,6 @@ export const createActivity = async (req, res) => {
 
     // Populate created activity
     await activity.populate('createdBy', 'fullName email');
-    await activity.populate('committee.chair', 'fullName email');
 
     res.status(201).json({
       status: 'success',
